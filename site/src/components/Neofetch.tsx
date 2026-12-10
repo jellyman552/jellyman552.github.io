@@ -66,21 +66,21 @@ function Jelly() {
 const years = new Date().getFullYear() - 2023
 
 const rows: [string, string][] = [
-  ['OS', 'Full-stack developer'],
-  ['Host', profile.location],
-  ['Uptime', `${years}+ yrs shipping software`],
-  ['Shell', 'Python · TypeScript · SQL'],
-  ['Backend', 'Flask · FastAPI · Node.js'],
-  ['Frontend', 'React · Vite · Tailwind'],
-  ['Infra', 'Docker · Caddy · OCI · AWS'],
-  ['Education', 'UCSD B.S. Chem · CS50P'],
+  ['Role', 'Full-stack developer'],
+  ['Location', profile.location],
+  ['Experience', `${years}+ yrs shipping software`],
+  ['Languages', 'Python, TypeScript, SQL'],
+  ['Backend', 'Flask, FastAPI, Node.js'],
+  ['Frontend', 'React, Vite, Tailwind'],
+  ['Infra', 'Docker, Caddy, OCI, AWS'],
+  ['Education', 'UCSD B.S. Chem, CS50P'],
   ['Status', 'open to roles + freelance'],
 ]
 
 export function Neofetch() {
   return (
     <figure
-      aria-label="System info, neofetch style"
+      aria-label="Profile summary"
       className="rounded-lg border border-line bg-surface p-5 text-[13px] leading-relaxed shadow-[0_0_40px_-12px_rgba(3,215,252,0.25)] sm:p-6"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:gap-7">
