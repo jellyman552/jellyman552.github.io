@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PFAS Extraction Board (demo)</title>
+<meta name="description" content="A live, glanceable production board for an EPA Method 1633 PFAS extraction lab: where every analyst's batch stands, pacing against target times, and what's waiting in the fridge for the instruments team. Demo with made-up data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<style>
+/* Wall-TV board. Everything is laid out on a fixed 1600-wide stage that scales to fit the screen,
+   so it reads the same on a laptop, a projector or a 4K TV. */
+:root {
+  --bg: #111518; --card: #181E22; --line: #232A2F; --line2: #2A3237; --chip: #22292E;
+  --ink: #F2F0EB; --ink2: #DADDE1; --mute: #9AA0A6; --dim: #858B92;
+  --accent: #6CC4E8; --ok: #5FD3A6; --risk: #FFC24A; --late: #FF6B5E; --late2: #FF8A7F;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body { background: #000; color: var(--ink); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+.stage { position: absolute; left: 50%; top: 50%; width: 1600px; transform-origin: 50% 50%; background: var(--bg); }
+.board { width: 1600px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; }
+.mono { font-family: var(--mono); }
+.num { font-variant-numeric: tabular-nums; }
+.lbl { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--mute); }
+.card { background: var(--card); border-radius: 12px; }
+.hd { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 36px; border-bottom: 2px solid var(--line); }
+.kicker { font-weight: 700; font-size: 18px; letter-spacing: .14em; color: var(--accent); }
+h1 { margin: 0; font-weight: 700; font-size: 40px; line-height: 1; }
+.clock { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.chip { padding: 4px 10px; border-radius: 6px; background: var(--chip); font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--ink2); }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 16px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+.row { display: flex; align-items: center; }
+.col { display: flex; flex-direction: column; }
+table.t { border-collapse: separate; border-spacing: 0; overflow: clip; width: 100%; background: var(--card); border-radius: 12px; font-size: 18px; }
+table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 9px 10px; }
+table.t tbody tr:last-child > * { border-bottom: none; }
+table.t thead th { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--mute); padding: 12px 10px 10px; }
+table.t th:first-child, table.t td:first-child { padding-left: 20px; }
+table.t th:last-child, table.t td:last-child { padding-right: 20px; }
+.r { text-align: right; } .l { text-align: left; }
+.strip { height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 36px; background: #0C0F11; border-top: 1px solid var(--line); }
+.seg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.seg span { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.bar { height: 4px; border-radius: 2px; background: #262E33; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); }
+.demo-tag { position: absolute; top: 6px; right: 36px; padding: 4px 12px; border-radius: 999px; background: #2A2440; color: #D9D0FF; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" role="main" aria-live="off"></div>
+
+<script>
+/* ------------------------------------------------------------------------------------------
+   DEMO DATA, shaped like a LIMS / eBR export. All names, IDs and numbers are made up.
+   Times are stored relative to page load so the board always looks live.
+   In a real deployment this block is replaced by a small read-only API over LIMS.
+------------------------------------------------------------------------------------------ */
+const DATA = {
+  lab: 'PFAS LAB',
+  steps: [                                   // EPA 1633, aqueous SPE. [name, target minutes]
+    ['Batch prep & LIMS login', 30],
+    ['Spike EIS', 20],
+    ['Condition SPE (WAX/GCB)', 30],
+    ['Load samples', 120],
+    ['Rinse & dry cartridges', 30],             // bottle rinses incl. 30:70 methanol:water, then dry on the vac manifold
+    ['Elute', 30],
+    ['Final volume & add NIS', 20],
+    ['Transfer to vials', 15]
+  ],
+  analysts: [
+    { key: 'priya', name: 'Priya S.', batch: 'B1633-1210-01', matrix: 'Aqueous',
+      // minutes each step took (finished) or will take (scripted, for the demo); secondsIntoCurrent = where it is at page load
+      minutes: [28, 22, 26, 118, 29, 27, 18, 14], currentStep: 3, secondsIntoCurrent: 4360,
+      field: [['24117', 10], ['24121', 8]], flag: null,
+      notes: [[0, 15, 'LCS and LLCS spiked'], [1, 6, 'EIS spiked, lot EIS-2411'], [2, 4, 'Cartridges conditioned, WAX/GCB lot 3318']] },
+    { key: 'marcus', name: 'Marcus T.', batch: 'B1633-1210-02', matrix: 'Aqueous',
+      minutes: [35, 20, 31, 128, 36, 52, 22, 14], currentStep: 5, secondsIntoCurrent: 2465,
+      field: [['24098', 12]], flag: '24098-007',
+      notes: [[3, 95, '24098-007 slow load: sediment, flagged'], [4, 34, 'Cartridges dried on vac manifold']] },
+    { key: 'elena', name: 'Elena R.', batch: 'B1633-1210-03', matrix: 'Aqueous',
+      minutes: [30, 18, 29, 115, 31, 28, 19, 14], currentStep: 6, secondsIntoCurrent: 610,
+      field: [['24130', 8], ['24133', 7], ['24140', 5]], flag: null,
+      notes: [[4, 30, 'Cartridges dried on vac manifold'], [5, 27, 'Eluates collected 23 / 23']] }
+  ],
+  qc: ['LCS', 'LLCS'],                        // plus one MB (method blank) per batch
+  fridge: [                                   // secondsWaiting at page load
+    { batch: 'B1633-1209-04', analyst: 'Elena R.', projects: ['P-24102', 'P-24110'], extracts: 19, secondsWaiting: 8040 },
+    { batch: 'B1633-1210-00', analyst: 'Priya S.', projects: ['P-24115'], extracts: 14, secondsWaiting: 2110 }
+  ],
+  pickedUp: [{ batch: 'B1633-1209-03', analyst: 'Marcus T.', projects: ['P-24091'], extracts: 17, secondsAgo: 3900 }],
+  instruments: {
+    lc1: { batch: 'B1633-1208-01', injection: 23, total: 41, minutesPerInjection: 20 },
+    lc2: { readyInMinutes: 40 }
+  }
+};
+
+/* ---------------------------------- settings from the URL ---------------------------------- */
+const Q = new URLSearchParams(location.search);
+const DEMO = Q.get('demo') === '1';
+const SPEED = DEMO ? 20 : Math.max(1, Number(Q.get('speed')) || 1);  // ?demo=1 runs the clock 20x
+const SHOW_SEC = Q.get('seconds') !== '0';
+const MAIN_S = Math.max(5, Number(Q.get('main')) || 30);
+const SUB_S = Math.max(5, Number(Q.get('sub')) || 15);
+const BOARDS = [
+  { id: 'overview', label: 'Overview', secs: MAIN_S },
+  ...DATA.analysts.map((a) => ({ id: a.key, label: a.name, secs: SUB_S })),
+  { id: 'fridge', label: 'Fridge & instruments', secs: SUB_S }
+];
+const PINNED = BOARDS.find((b) => b.id === Q.get('board'));
+
+/* ---------------------------------- one clock for everything ---------------------------------- */
+const T0 = Date.now();
+const vnow = () => T0 + (Date.now() - T0) * SPEED;          // "lab time" (sped up in demo mode)
+const gone = () => Math.floor((vnow() - T0) / 1000);        // lab seconds since page load
+
+const pad = (n) => String(n).padStart(2, '0');
+const dur = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return SHOW_SEC ? `${pad(h)}:${pad(m)}:${pad(x)}` : `${h}h ${pad(m)}m`; };
+const wait = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return SHOW_SEC ? `${h}h ${pad(m)}m ${pad(x)}s` : `${h}h ${pad(m)}m`; };
+const hm = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const hms = (ms) => new Date(ms).toLocaleTimeString('en-US', SHOW_SEC ? { hour: 'numeric', minute: '2-digit', second: '2-digit' } : { hour: 'numeric', minute: '2-digit' });
+const signed = (m) => (m > 0 ? '+' : m < 0 ? '−' : '±') + Math.abs(m);
+const COLOR = { ok: 'var(--ok)', risk: 'var(--risk)', behind: 'var(--late)', done: '#9DB0C4' };
+
+/* ---------------------------------- icons (shape + colour + word) ---------------------------------- */
+const I = {
+  ok: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#5FD3A6"/></svg>`,
+  risk: (s = 16) => `<svg width="${s + 2}" height="${s}" viewBox="0 0 18 16" aria-hidden="true"><path d="M9 1 L17 15 L1 15 Z" fill="#FFC24A"/></svg>`,
+  behind: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#FF6B5E"/></svg>`,
+  done: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="#9DB0C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5 L6 12.5 L14 3.5"/></svg>`,
+  fridge: `<svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="#6CC4E8" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="1" width="16" height="20" rx="2"/><path d="M2 8 H18 M6 4 V6 M6 11 V15"/></svg>`,
+  dot: (c) => `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="${c}"/></svg>`
+};
+
+/* ---------------------------------- the model: where is everyone right now ---------------------------------- */
+function analystState(a, now) {
+  const S = DATA.steps;
+  const doneBefore = a.minutes.slice(0, a.currentStep).reduce((x, y) => x + y, 0);
+  const batchStart = T0 - (doneBefore * 60 + a.secondsIntoCurrent) * 1000;
+  const starts = []; let t = batchStart;
+  for (let i = 0; i < S.length; i++) { starts.push(t); t += a.minutes[i] * 60000; }
+  const finishedAt = t;
+  let step = S.length;                                    // S.length = batch is in the fridge
+  for (let i = 0; i < S.length; i++) if (now < starts[i] + a.minutes[i] * 60000) { step = i; break; }
+  const counts = { field: a.field.reduce((n, f) => n + f[1], 0), qc: DATA.qc.length, mb: 1 };
+  const projects = a.field.map((f) => 'P-' + f[0]);
+  if (step === S.length) {
+    return { ...a, done: true, status: 'done', word: 'IN FRIDGE', color: COLOR.done, batchStart, starts, finishedAt, counts, projects,
+      batchVar: a.minutes.reduce((n, m, i) => n + m - S[i][1], 0), eta: finishedAt };
+  }
+  const el = Math.floor((now - starts[step]) / 1000);
+  const tgt = S[step][1];
+  const pct = el / (tgt * 60);
+  const curOver = Math.max(0, Math.floor(el / 60 - tgt));
+  const batchVar = a.minutes.slice(0, step).reduce((n, m, i) => n + m - S[i][1], 0) + curOver;
+  const status = pct >= 1 || batchVar > 10 ? 'behind' : pct >= 0.85 ? 'risk' : 'ok';
+  let left = Math.max(0, tgt * 60 - el) / 60; for (let i = step + 1; i < S.length; i++) left += S[i][1];
+  const projStarts = starts.slice(); let p = starts[step] + Math.max(tgt * 60, el) * 1000;
+  for (let i = step + 1; i < S.length; i++) { projStarts[i] = p; p += S[i][1] * 60000; }
+  return { ...a, done: false, step, el, tgt, pct, curOver, batchVar, status, color: COLOR[status],
+    word: status === 'behind' ? 'BEHIND' : status === 'risk' ? 'AT RISK' : 'ON PACE',
+    batchStart, starts, projStarts, counts, projects, eta: now + left * 60000,
+    lastEntry: Math.max(...starts.filter((s) => s <= now)) };
+}
+
+function fridgeState(now, people) {
+  const g = (now - T0) / 1000;
+  const rows = DATA.fridge.map((f) => ({ ...f, waitS: Math.floor(f.secondsWaiting + g) }));
+  people.filter((p) => p.done).forEach((p) => rows.push({ batch: p.batch, analyst: p.name, projects: p.projects,
+    extracts: p.counts.field + p.counts.qc + p.counts.mb, waitS: Math.floor((now - p.finishedAt) / 1000) }));
+  rows.sort((a, b) => b.waitS - a.waitS);
+  return rows.map((r) => ({ ...r, notified: now - (r.waitS - 60) * 1000, old: r.waitS > 7200 }));
+}
+
+/* ---------------------------------- boards ---------------------------------- */
+const badge = (s, big) => {
+  const bg = { ok: '#16302A', risk: '#3A2E14', behind: '#3A1A17', done: '#1E2830' }[s.status];
+  return `<span class="badge" style="background:${bg};color:${s.color};${big ? 'font-size:20px;padding:8px 16px' : ''}">${I[s.status](big ? 16 : 14)}${s.word}</span>`;
+};
+
+function overview(now, people, fridge) {
+  const active = people.filter((p) => !p.done);
+  const n = (k) => people.filter((p) => p.status === k).length;
+  const cards = people.map((s) => {
+    const segs = DATA.steps.map((_, i) => `<div style="flex:1;height:12px;border-radius:3px;background:${
+      s.done || i < s.step ? '#5C6B74' : i === s.step ? s.color : '#262E33'}"></div>`).join('');
+    const head = `<div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
+      <div class="col" style="gap:3px;min-width:0"><span style="font-size:28px;font-weight:700;line-height:1.1">${s.name}</span>
+      <span style="font-size:15px;color:var(--mute);font-weight:500"><span class="mono">${s.batch}</span> · ${s.matrix}</span></div>${badge(s)}</div>`;
+    const now_ = s.done
+      ? `<div class="col" style="gap:4px"><span class="lbl" style="letter-spacing:.12em">ALL 8 STEPS DONE</span>
+         <span style="font-size:32px;font-weight:700;line-height:1.1">In fridge, ready for pickup</span>
+         <span style="font-size:20px;color:var(--mute)">Since <b class="num" style="color:var(--ink2)">${hm(s.finishedAt)}</b> · instruments notified</span></div>`
+      : `<div class="col" style="gap:4px"><span class="lbl" style="font-size:14px;letter-spacing:.12em">NOW · STEP ${s.step + 1} OF ${DATA.steps.length}</span>
+         <span style="font-size:32px;font-weight:700;line-height:1.1">${DATA.steps[s.step][0]}</span>
+         <div class="row" style="flex-wrap:wrap;align-items:baseline;gap:12px;margin-top:2px">
+         <span class="num" style="font-size:46px;font-weight:700;line-height:1;color:${s.status === 'ok' ? 'var(--ink)' : s.color}">${dur(s.el)}</span>
+         <span style="font-size:15px;color:var(--mute)">/ ${s.tgt} min target</span>
+         ${s.curOver > 0 ? `<span style="font-size:20px;font-weight:700;color:var(--late)">+${s.curOver} min</span>` : ''}</div></div>`;
+    const next = s.done ? 'Next batch: not started' : (s.step + 1 < DATA.steps.length ? DATA.steps[s.step + 1][0] : 'Fridge: ready for pickup');
+    return `<div class="card col" style="gap:14px;padding:20px 22px;box-shadow:inset 0 0 0 2px ${s.status === 'behind' ? 'var(--late)' : 'transparent'}">
+      ${head}${now_}
+      <div class="row" style="gap:4px" role="img" aria-label="${s.done ? 'All steps done' : `Step ${s.step + 1} of ${DATA.steps.length}`}">${segs}</div>
+      <div class="row" style="align-items:baseline;gap:10px;font-size:20px"><span class="lbl" style="font-size:14px;letter-spacing:.12em">NEXT</span><span style="font-weight:600;color:var(--ink2)">${next}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)">
+        <div class="col" style="gap:2px"><span style="font-size:34px;font-weight:700;line-height:1">${s.counts.field}</span><span style="font-size:15px;color:var(--mute)">Field samples</span></div>
+        <div class="col" style="gap:2px"><span style="font-size:34px;font-weight:700;line-height:1">${s.counts.qc}</span><span style="font-size:15px;color:var(--mute)">QC (${DATA.qc.join(', ')})</span></div>
+        <div class="col" style="gap:2px"><span style="font-size:34px;font-weight:700;line-height:1">${s.counts.mb}</span><span style="font-size:15px;color:var(--mute)">MB (blank)</span></div></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">${s.projects.map((p) => `<span class="chip">${p}</span>`).join('')}</div>
+      <div class="row" style="margin-top:auto;justify-content:space-between;font-size:15px;color:var(--mute)">
+        <span>${s.done ? 'Batch time' : 'Last eBR entry'} <b class="num" style="color:var(--ink2);font-weight:600">${s.done ? signed(s.batchVar) + ' min vs plan' : hm(s.lastEntry)}</b></span>
+        <span>${s.done ? 'Finished' : 'To fridge ≈'} <b class="num" style="color:var(--ink2)">${hm(s.eta)}</b></span></div></div>`;
+  }).join('');
+  const fr = fridge.slice(0, 3).map((f) => `<div class="col" style="gap:2px;padding-left:18px;border-left:1px solid #2D5566">
+    <span style="font-size:18px;font-weight:700"><span class="mono">${f.batch}</span> <span style="font-weight:500;color:var(--mute)">· ${f.extracts} extracts</span></span>
+    <span class="num" style="font-size:15px;color:${f.old ? 'var(--risk)' : 'var(--mute)'}">Waiting ${wait(f.waitS)} · instruments notified</span></div>`).join('');
+  const lc = lc1(now);
+  return `<div class="board">
+  <header class="hd" style="align-items:flex-end;padding:22px 36px 18px">
+    <div class="col" style="gap:10px"><div class="row" style="align-items:baseline;gap:16px"><span class="kicker" style="font-size:20px">${DATA.lab}</span><h1>EPA 1633 Extraction Board</h1></div>
+      <div class="row" style="gap:26px;font-size:20px;font-weight:600">
+        <span style="color:#C9CDD2">${active.length} analysts extracting</span>
+        <span class="row" style="gap:8px;color:var(--ok)">${I.ok(14)}${n('ok')} on pace</span>
+        ${n('risk') ? `<span class="row" style="gap:8px;color:var(--risk)">${I.risk(14)}${n('risk')} at risk</span>` : ''}
+        <span class="row" style="gap:8px;color:var(--late)">${I.behind(14)}${n('behind')} behind</span>
+        <span style="color:#C9CDD2">${active.reduce((x, p) => x + p.counts.field + p.counts.qc + p.counts.mb, 0)} samples in progress</span></div></div>
+    <div class="col" style="align-items:flex-end;gap:6px"><span class="clock">${hms(now)}</span>
+      <span class="row" style="gap:8px;font-size:16px;color:var(--mute)">${I.dot('#5FD3A6')}LIMS synced ${hm(now)}</span></div>
+  </header>
+  <div style="flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px 36px">${cards}</div>
+  <div class="row" style="align-items:stretch;gap:20px;padding:0 36px 20px">
+    <div class="row" style="flex:1;gap:22px;padding:14px 20px;background:#12242C;border-radius:12px;box-shadow:inset 0 0 0 2px #2D5566">
+      <div class="row" style="gap:10px;font-size:16px;font-weight:700;letter-spacing:.1em;color:var(--accent);white-space:nowrap">${I.fridge}FRIDGE · READY FOR PICKUP</div>${fr}</div>
+    <div class="card col" style="justify-content:center;gap:4px;padding:14px 20px;min-width:360px">
+      <span class="lbl" style="font-size:14px">LC-MS/MS 1</span>
+      <span style="font-size:17px;font-weight:600">Running <span class="mono">${DATA.instruments.lc1.batch}</span> · <span class="num">${lc.inj} / ${lc.total}</span> inj.</span></div>
+  </div></div>`;
+}
+
+function lc1(now) {
+  const L = DATA.instruments.lc1;
+  const inj = Math.min(L.total, L.injection + Math.floor((now - T0) / 60000 / L.minutesPerInjection));
+  return { inj, total: L.total, pct: Math.round((inj / L.total) * 100), doneAt: T0 + (L.total - L.injection) * L.minutesPerInjection * 60000 };
+}
+
+function analystBoard(now, s) {
+  const S = DATA.steps;
+  const rows = S.map(([name, min], i) => {
+    const isDone = s.done || i < s.step, isCur = !s.done && i === s.step;
+    const v = isDone ? s.minutes[i] - min : isCur ? s.curOver : null;
+    const dot = isDone ? 'background:#3A454C;color:#DADDE1' : isCur ? `background:${s.pct >= 1 ? '#FF6B5E' : '#5FD3A6'};color:#111518` : 'box-shadow:inset 0 0 0 2px #2F383E;color:#858B92';
+    const txt = !isDone && !isCur ? 'var(--dim)' : 'var(--ink)';
+    const vc = v === null || (isCur && v === 0) ? '#6B7178' : v > 0 ? 'var(--late2)' : 'var(--ok)';
+    return `<tr style="background:${isCur ? '#1F272C' : 'transparent'}">
+      <td><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;font-size:14px;font-weight:700;${dot}">${i + 1}</span></td>
+      <th scope="row" class="l" style="font-weight:${isCur ? 700 : 500};color:${txt}">${name}</th>
+      <td class="r num" style="color:var(--mute)">${isDone || isCur ? '' : '~'}${hm(isDone || isCur ? s.starts[i] : s.projStarts[i])}</td>
+      <td class="r num" style="font-weight:600;color:${txt}">${isDone ? s.minutes[i] + ' min' : isCur ? dur(s.el) : '—'}</td>
+      <td class="r num" style="color:var(--mute)">${min} min</td>
+      <td class="r num" style="font-weight:700;color:${vc}">${v === null || (isCur && v === 0) ? '—' : signed(v)}</td></tr>`;
+  }).join('');
+  const chips = [];
+  s.field.forEach(([proj, n]) => { for (let i = 1; i <= n; i++) {
+    const id = `${proj}-${String(i).padStart(3, '0')}`, f = id === s.flag;
+    chips.push(`<span class="row" style="justify-content:space-between;gap:4px;padding:5px 8px;border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:600;${f ? 'background:#3A1A17;color:#FFC7C0;box-shadow:inset 0 0 0 2px #FF6B5E' : 'background:#22292E;color:#DADDE1'}">${id}<span style="font-family:Inter;font-size:11px;font-weight:700">${f ? 'FLAG' : ''}</span></span>`);
+  } });
+  DATA.qc.forEach((q) => chips.push(`<span class="row" style="justify-content:space-between;padding:5px 8px;border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:600;background:#12303D;color:#BFE6F5">${q}<span style="font-family:Inter;font-size:11px;font-weight:700">QC</span></span>`));
+  chips.push(`<span class="row" style="justify-content:space-between;padding:5px 8px;border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:600;background:#2A2440;color:#D9D0FF">MB<span style="font-family:Inter;font-size:11px;font-weight:700">BLANK</span></span>`);
+  const events = [[s.starts[0], 'Batch created in LIMS']];
+  S.forEach(([name], i) => { if (i > 0 && s.starts[i] <= now) events.push([s.starts[i], `${name} started`]); });
+  s.notes.forEach(([i, off, text]) => { const t = s.starts[i] + off * 60000; if (t <= now) events.push([t, text]); });
+  if (s.done) events.push([s.finishedAt, 'Logged into fridge · instruments notified']);
+  const log = events.sort((a, b) => b[0] - a[0]).slice(0, 6).map(([t, text]) =>
+    `<div class="row" style="align-items:flex-start;gap:12px;font-size:15px;line-height:1.35"><span class="num" style="flex:0 0 72px;color:var(--mute)">${hm(t)}</span><span style="color:${/flag/i.test(text) ? '#FFC7C0' : 'var(--ink2)'}">${text}</span></div>`).join('');
+  const hero = s.done
+    ? `<div class="col" style="gap:4px"><span class="lbl" style="font-size:14px;letter-spacing:.12em">ALL 8 STEPS DONE</span><span style="font-size:36px;font-weight:700;line-height:1.1">In fridge, ready for pickup</span><span style="font-size:18px;color:var(--mute)">Instruments team notified</span></div>
+       <div class="col" style="align-items:flex-end;gap:6px"><span class="num" style="font-size:60px;font-weight:700;line-height:1;color:#9DB0C4">${hm(s.finishedAt)}</span><span style="font-size:17px;color:var(--mute)">logged into fridge</span></div>`
+    : `<div class="col" style="gap:4px"><span class="lbl" style="font-size:14px;letter-spacing:.12em">NOW · STEP ${s.step + 1} OF 8</span><span style="font-size:36px;font-weight:700;line-height:1.1">${S[s.step][0]}</span>
+       <span style="font-size:18px;color:var(--mute)">Next: <b style="color:var(--ink2);font-weight:600">${s.step + 1 < S.length ? S[s.step + 1][0] : 'Fridge: ready for pickup'}</b></span></div>
+       <div class="col" style="align-items:flex-end;gap:6px"><span class="num" style="font-size:60px;font-weight:700;line-height:1;color:${s.pct >= 1 ? 'var(--late)' : 'var(--ink)'}">${dur(s.el)}</span>
+       <span style="font-size:17px;color:var(--mute)">${s.tgt} min target · ${s.curOver > 0 ? '+' + s.curOver + ' min over' : Math.max(0, Math.ceil(s.tgt - s.el / 60)) + ' min left'}</span></div>`;
+  const tile = (label, value, color) => `<div class="card col" style="gap:4px;padding:14px 16px"><span class="lbl">${label}</span><span class="num" style="font-size:28px;font-weight:700;color:${color || 'var(--ink)'}">${value}</span></div>`;
+  return `<div class="board">
+  <header class="hd">
+    <div class="col" style="gap:8px;min-width:0"><div class="row" style="align-items:baseline;gap:16px"><span class="kicker">ANALYST DETAIL</span><h1>${s.name}</h1></div>
+      <div class="row" style="gap:14px;font-size:18px;color:var(--mute)"><span class="mono" style="color:var(--ink2)">${s.batch}</span><span>${s.matrix}</span><span>·</span>${s.projects.map((p) => `<span class="chip">${p}</span>`).join('')}</div></div>
+    <div class="row" style="gap:28px">${badge(s.done ? s : { ...s, word: s.status === 'behind' ? 'BEHIND PLAN' : s.word }, true)}<span class="clock">${hms(now)}</span></div>
+  </header>
+  <div class="row" style="flex:1;min-height:0;align-items:stretch;gap:24px;padding:20px 36px 24px">
+    <div class="col" style="flex:0 0 880px;gap:16px">
+      <div class="card row" style="justify-content:space-between;align-items:flex-end;padding:20px 24px;box-shadow:inset 0 0 0 2px ${!s.done && s.pct >= 1 ? 'var(--late)' : 'transparent'}">${hero}</div>
+      <table class="t"><thead><tr>
+        <th scope="col" class="l" style="width:6%"><br></th><th scope="col" class="l" style="width:40%">STEP</th>
+        <th scope="col" class="r" style="width:16%">STARTED</th><th scope="col" class="r" style="width:14%">ACTUAL</th>
+        <th scope="col" class="r" style="width:12%">TARGET</th><th scope="col" class="r" style="width:12%">+/−</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+    </div>
+    <div class="col" style="flex:1;min-width:0;gap:16px">
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+        ${tile('BATCH STARTED', hm(s.batchStart))}${tile('VS PLAN', signed(s.batchVar) + ' min', s.batchVar > 10 ? 'var(--late)' : s.batchVar > 0 ? 'var(--risk)' : 'var(--ok)')}${tile(s.done ? 'IN FRIDGE AT' : 'TO FRIDGE ≈', hm(s.eta))}</div>
+      <div class="card col" style="gap:10px;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl">SAMPLES IN BATCH</span><span style="font-size:15px;color:var(--mute)">${s.counts.field} field · ${DATA.qc.join(' · ')} · MB</span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${chips.join('')}</div></div>
+      <div class="card col" style="flex:1;min-height:0;gap:8px;padding:16px;overflow:hidden"><span class="lbl">LATEST eBR / LIMS ENTRIES</span>${log}</div>
+    </div>
+  </div></div>`;
+}
+
+function fridgeBoard(now, people, fridge) {
+  const lc = lc1(now);
+  const active = people.filter((p) => !p.done);
+  const nextIn = active.slice().sort((a, b) => a.eta - b.eta)[0];
+  const oldest = fridge[0];
+  const tile = (label, value, sub, opts = {}) => `<div class="col" style="gap:4px;padding:16px 20px;border-radius:12px;background:${opts.bg || 'var(--card)'}"><span class="lbl" style="color:${opts.lc || 'var(--mute)'}">${label}</span><span class="num" style="font-size:40px;font-weight:700;line-height:1.1;color:${opts.color || 'var(--ink)'}">${value}</span><span style="font-size:15px;color:var(--mute)">${sub}</span></div>`;
+  const rows = fridge.map((f) => `<tr style="background:${f.old ? '#262114' : 'transparent'}">
+      <th scope="row" class="l mono" style="padding-top:14px;padding-bottom:14px;font-weight:700">${f.batch}</th>
+      <td>${f.analyst}</td><td class="mono" style="font-size:16px;color:var(--ink2)">${f.projects.join(', ')}</td>
+      <td class="r num">${f.extracts}</td>
+      <td class="r num" style="font-weight:700;color:${f.old ? 'var(--risk)' : 'var(--ink)'}">${wait(f.waitS)}</td>
+      <td class="r" style="font-size:16px;font-weight:600;color:${f.old ? 'var(--risk)' : 'var(--mute)'}">Notified ${hm(f.notified)}</td></tr>`).join('')
+    + DATA.pickedUp.map((p) => `<tr style="color:var(--dim)"><th scope="row" class="l mono" style="padding-top:14px;padding-bottom:14px;font-weight:500">${p.batch}</th><td>${p.analyst}</td>
+      <td class="mono" style="font-size:16px">${p.projects.join(', ')}</td><td class="r">${p.extracts}</td><td class="r">—</td><td class="r" style="font-size:16px">Picked up ${hm(T0 - p.secondsAgo * 1000)}</td></tr>`).join('');
+  return `<div class="board">
+  <header class="hd"><div class="row" style="align-items:baseline;gap:16px"><span class="kicker">HANDOFF</span><h1>Fridge &amp; Instruments</h1></div><span class="clock">${hms(now)}</span></header>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:20px 36px 0">
+    ${tile('IN FRIDGE', fridge.reduce((n, f) => n + f.extracts, 0) + ' extracts', `${fridge.length} batches waiting for pickup`, { bg: '#12242C', lc: 'var(--accent)' })}
+    ${tile('OLDEST WAITING', oldest ? wait(oldest.waitS) : '—', oldest ? `<span class="mono">${oldest.batch}</span>` : 'Fridge empty', { color: oldest && oldest.old ? 'var(--risk)' : 'var(--ink)' })}
+    ${tile('STILL EXTRACTING', active.reduce((n, p) => n + p.counts.field + p.counts.qc + p.counts.mb, 0) + ' samples', `${active.length} batches, incl. MB, LCS, LLCS`)}
+    ${tile('NEXT INTO FRIDGE', nextIn ? '≈ ' + hm(nextIn.eta) : '—', nextIn ? `${nextIn.name} · <span class="mono">${nextIn.batch}</span>` : 'No batches extracting')}
+  </div>
+  <div class="row" style="flex:1;min-height:0;align-items:flex-start;gap:24px;padding:20px 36px 24px">
+    <div class="col" style="flex:0 0 940px;gap:10px">
+      <span class="lbl" style="font-size:14px;letter-spacing:.12em">READY FOR PICKUP</span>
+      <table class="t"><thead><tr>
+        <th scope="col" class="l" style="width:22%">BATCH</th><th scope="col" class="l" style="width:13%">ANALYST</th><th scope="col" class="l" style="width:20%">PROJECTS</th>
+        <th scope="col" class="r" style="width:11%">EXTRACTS</th><th scope="col" class="r" style="width:15%">WAITING</th><th scope="col" class="r" style="width:19%">PICKUP</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      <span style="font-size:15px;color:var(--mute)">Instruments team gets a Teams message when a batch is logged into the fridge. Rows turn amber after 2 hours waiting.</span>
+    </div>
+    <div class="col" style="flex:1;min-width:0;gap:10px">
+      <span class="lbl" style="font-size:14px;letter-spacing:.12em">INSTRUMENTS</span>
+      <div class="card col" style="gap:12px;padding:18px 20px">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><span style="font-size:22px;font-weight:700">LC-MS/MS 1</span><span style="font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--ok)">${lc.inj >= lc.total ? 'SEQUENCE DONE' : 'RUNNING'}</span></div>
+        <span style="font-size:17px;color:var(--ink2)"><span class="mono">${DATA.instruments.lc1.batch}</span> · injection <span class="num">${lc.inj} / ${lc.total}</span></span>
+        <div style="height:12px;border-radius:6px;background:#262E33;overflow:hidden"><div style="width:${lc.pct}%;height:100%;background:var(--ok)"></div></div>
+        <span style="font-size:15px;color:var(--mute)">Sequence done ≈ ${hm(lc.doneAt)}</span></div>
+      <div class="card col" style="gap:12px;padding:18px 20px">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><span style="font-size:22px;font-weight:700">LC-MS/MS 2</span><span style="font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--accent)">CAL CHECK</span></div>
+        <span style="font-size:17px;color:var(--ink2)">Initial calibration verification running</span>
+        <span style="font-size:15px;color:var(--mute)">Ready for a batch ≈ ${hm(T0 + DATA.instruments.lc2.readyInMinutes * 60000)}.${oldest ? ` Next up: oldest in fridge, <span class="mono" style="color:var(--ink2)">${oldest.batch}</span>` : ''}</span></div>
+    </div>
+  </div></div>`;
+}
+
+/* ---------------------------------- rotation + render loop ---------------------------------- */
+const stage = document.getElementById('stage');
+const total = BOARDS.reduce((n, b) => n + b.secs, 0);
+const startReal = Date.now();
+
+function render() {
+  const now = vnow();
+  const people = DATA.analysts.map((a) => analystState(a, now));
+  const fridge = fridgeState(now, people);
+  let idx = 0, into = 0;
+  if (PINNED) idx = BOARDS.indexOf(PINNED);
+  else {
+    const t = ((Date.now() - startReal) / 1000) % total; let acc = 0;
+    while (idx < BOARDS.length - 1 && t >= acc + BOARDS[idx].secs) { acc += BOARDS[idx].secs; idx++; }
+    into = t - acc;
+  }
+  const b = BOARDS[idx];
+  let html = b.id === 'overview' ? overview(now, people, fridge)
+    : b.id === 'fridge' ? fridgeBoard(now, people, fridge)
+    : analystBoard(now, people.find((p) => p.key === b.id));
+  if (!PINNED) {
+    html += `<div class="strip">${BOARDS.map((x, i) => `<div class="seg" style="flex:${x.secs}">
+      <span style="color:${i === idx ? 'var(--ink)' : 'var(--dim)'}">${x.label}</span>
+      <div class="bar"><div style="width:${i < idx ? 100 : i === idx ? Math.min(100, (into / x.secs) * 100).toFixed(1) : 0}%"></div></div></div>`).join('')}
+      <span class="num" style="margin-left:16px;font-size:13px;color:var(--mute);white-space:nowrap">Next: ${BOARDS[(idx + 1) % BOARDS.length].label} in ${Math.max(1, Math.ceil(b.secs - into))}s</span></div>`;
+  }
+  if (DEMO) html += `<div class="demo-tag">DEMO · CLOCK RUNNING ${SPEED}×</div>`;
+  stage.innerHTML = html;
+}
+
+function fit() {
+  const h = PINNED ? 900 : 940;
+  stage.style.height = h + 'px';
+  const k = Math.min(innerWidth / 1600, innerHeight / h);
+  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener('resize', fit);
+fit(); render();
+setInterval(render, 250);
+</script>
+</body>
+</html>
