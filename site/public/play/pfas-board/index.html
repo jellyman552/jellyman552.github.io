@@ -63,27 +63,27 @@ const DATA = {
   steps: [                                   // EPA 1633, aqueous SPE. [name, target minutes]
     ['Batch prep & LIMS login', 30],
     ['Spike EIS', 20],
-    ['Condition SPE (WAX)', 30],
+    ['Condition SPE (WAX/GCB)', 30],
     ['Load samples', 120],
-    ['Rinse bottles & elute', 45],
-    ['Carbon cleanup', 30],
-    ['Concentrate (N-Evap)', 60],
-    ['Add NIS & vial', 20]
+    ['Rinse & dry cartridges', 30],             // bottle rinses incl. 30:70 methanol:water, then dry on the vac manifold
+    ['Elute', 30],
+    ['Final volume & add NIS', 20],
+    ['Transfer to vials', 15]
   ],
   analysts: [
     { key: 'priya', name: 'Priya S.', batch: 'B1633-1210-01', matrix: 'Aqueous',
       // minutes each step took (finished) or will take (scripted, for the demo); secondsIntoCurrent = where it is at page load
-      minutes: [28, 22, 26, 118, 44, 29, 58, 19], currentStep: 3, secondsIntoCurrent: 4360,
+      minutes: [28, 22, 26, 118, 29, 27, 18, 14], currentStep: 3, secondsIntoCurrent: 4360,
       field: [['24117', 10], ['24121', 8]], flag: null,
-      notes: [[0, 15, 'LCS and LLCS spiked'], [1, 6, 'EIS spiked, lot EIS-2411'], [2, 4, 'Cartridges conditioned, WAX lot 3318']] },
+      notes: [[0, 15, 'LCS and LLCS spiked'], [1, 6, 'EIS spiked, lot EIS-2411'], [2, 4, 'Cartridges conditioned, WAX/GCB lot 3318']] },
     { key: 'marcus', name: 'Marcus T.', batch: 'B1633-1210-02', matrix: 'Aqueous',
-      minutes: [35, 20, 31, 128, 49, 52, 63, 22], currentStep: 5, secondsIntoCurrent: 2465,
+      minutes: [35, 20, 31, 128, 36, 52, 22, 14], currentStep: 5, secondsIntoCurrent: 2465,
       field: [['24098', 12]], flag: '24098-007',
-      notes: [[3, 95, '24098-007 slow load: sediment, flagged'], [4, 44, 'Eluates collected 15 / 15']] },
+      notes: [[3, 95, '24098-007 slow load: sediment, flagged'], [4, 34, 'Cartridges dried on vac manifold']] },
     { key: 'elena', name: 'Elena R.', batch: 'B1633-1210-03', matrix: 'Aqueous',
-      minutes: [30, 18, 29, 115, 44, 31, 57, 18], currentStep: 6, secondsIntoCurrent: 1330,
+      minutes: [30, 18, 29, 115, 31, 28, 19, 14], currentStep: 6, secondsIntoCurrent: 610,
       field: [['24130', 8], ['24133', 7], ['24140', 5]], flag: null,
-      notes: [[4, 40, 'Eluates collected 23 / 23'], [6, 1, 'N-Evap bath at 40 °C']] }
+      notes: [[4, 30, 'Cartridges dried on vac manifold'], [5, 27, 'Eluates collected 23 / 23']] }
   ],
   qc: ['LCS', 'LLCS'],                        // plus one MB (method blank) per batch
   fridge: [                                   // secondsWaiting at page load
