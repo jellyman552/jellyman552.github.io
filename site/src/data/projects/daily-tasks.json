@@ -22,10 +22,10 @@
   "demo": null,
   "source": "https://github.com/jellyman552/daily-tasks",
   "role": "Solo: server, PWA, push notifications, deployment",
-  "problem": "Calendar reminders tell you when something starts, but never check that you did it. I wanted a phone app that nudges me at a task's start time and keeps asking, politely, until I mark it done or skip it.",
+  "problem": "Calendar reminders tell you when something starts, but never check that you did it. A dismissed reminder is easy to forget. Daily Tasks nudges me at a task's start time and keeps asking, politely, until I mark it done or skip it.",
   "challenges": [
     {
-      "title": "Push notifications on an iPhone without an App Store app",
+      "title": "Web Push on an iPhone",
       "body": "iOS only allows Web Push for apps added to the Home Screen and served over HTTPS. The app is an installable PWA with a service worker, and Caddy provides automatic certificates on a free DuckDNS hostname."
     },
     {
@@ -33,7 +33,7 @@
       "body": "A tick loop on the server sends \"did you finish?\" 10 minutes after a task's estimate runs out, then every 30 minutes, at most 3 times. All three numbers are settings, and tapping the notification opens that exact task."
     },
     {
-      "title": "A Lock Screen widget with no native app",
+      "title": "Lock Screen widget through Scriptable",
       "body": "A Scriptable script reads a read-only link that can only see today's tasks, so the widget never holds the app password."
     }
   ],
@@ -65,7 +65,7 @@
       {
         "shot": "/shots/daily-tasks/nudge.jpg",
         "title": "A check-in if it runs long",
-        "text": "10 minutes past the estimate it asks if you finished, then every 30 minutes, at most 3 times. Tapping it opens the app on that task.",
+        "text": "When a task runs past its estimate, it asks whether you finished. Tapping the notification opens the app on that task.",
         "notification": {
           "when": "8:05 AM",
           "title": "Did you finish Water plants?",

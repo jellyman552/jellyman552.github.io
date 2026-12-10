@@ -14,26 +14,26 @@
     "Tesseract OCR"
   ],
   "highlights": [
-    "Pulls bank transactions through SimpleFIN Bridge, chosen over Plaid because Plaid bills per API call",
-    "Homegrown transaction categorizer and recurring-charge detector, since SimpleFIN provides neither",
-    "A daily job writes JSON snapshots and the API serves from cache, so pages load instantly and stay under rate limits",
-    "Receipt scanning with local OCR; manual entries reconcile automatically once the bank transaction posts"
+    "Bank transactions through SimpleFIN Bridge, sorted into categories and tracked against monthly budgets, with a safe-to-spend-per-day figure",
+    "Recurring-charge detection that finds subscriptions, monthly or yearly, in the raw transactions",
+    "Today's NWS forecast and Google Calendar events on the same page",
+    "Receipt scanning with local OCR, for purchases the bank hasn't posted yet"
   ],
   "demo": "https://dashboard-demo.161-153-101-90.sslip.io",
   "source": "https://github.com/jellyman552/daily-dashboard",
   "role": "Solo: API, data pipeline, frontend, deployment",
-  "problem": "Checking spending meant opening a bank app, weather meant another app, and my calendar a third. I wanted one page I open each morning that answers \"how am I doing this week?\" without paying per API call or waiting on slow APIs every load.",
+  "problem": "Checking spending meant opening a bank app, weather meant another app, and my calendar a third. Daily Dashboard puts all three on one page I open each morning, and it answers the question I actually care about: \"how am I doing this week?\"",
   "challenges": [
     {
       "title": "Bank data on a personal budget",
       "body": "Plaid bills per API call, which adds up for a dashboard refreshed daily. SimpleFIN Bridge costs a flat ~$15 a year but returns raw descriptions only, so I wrote the categorizer and the recurring-charge detector myself."
     },
     {
-      "title": "Fast pages over slow APIs",
+      "title": "Serving from a daily snapshot",
       "body": "A systemd timer runs one refresh job a day that calls SimpleFIN, NWS and Google Calendar and writes JSON snapshots. The API only reads those snapshots, so the page loads instantly and never hits rate limits."
     },
     {
-      "title": "Bank data lags reality",
+      "title": "Counting purchases before the bank posts them",
       "body": "You can type in a purchase or scan a receipt (local Tesseract OCR plus regex parsing) and it counts right away. When the real transaction posts with the same amount within 3 days, the manual entry reconciles itself away so nothing is double-counted."
     }
   ],
