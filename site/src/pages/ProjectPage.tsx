@@ -67,6 +67,7 @@ export function ProjectPage({ p }: { p: Project }) {
           )}
           {!p.source && <span className="px-1 text-sm text-faint">source coming soon</span>}
         </div>
+        {p.demo && p.demoNote && <p className="mt-3 max-w-3xl text-sm text-faint">{p.demoNote}</p>}
       </div>
 
       {p.replay && (
