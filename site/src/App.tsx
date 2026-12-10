@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CommandPalette } from './components/CommandPalette'
 import { profile } from './data/profile'
 import { getProject } from './data/projects'
 import { Home } from './pages/Home'
 import { ProjectPage } from './pages/ProjectPage'
-import { Link, usePath, useScrollOnRoute } from './router'
+import { usePath, useScrollOnRoute } from './navigation'
+import { Link } from './router'
 
 const nav = ['projects', 'about', 'experience', 'contact']
+const YEAR = new Date().getFullYear()
 
 export default function App() {
   const path = usePath()
-  useScrollOnRoute(path)
+  useScrollOnRoute()
   const [palette, setPalette] = useState(false)
   const [toast, setToast] = useState('')
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -26,8 +29,10 @@ export default function App() {
   }, [])
 
   const notify = useCallback((msg: string) => {
+    // Restart the timer, so a second toast gets its full 1.8 s.
+    clearTimeout(toastTimer.current)
     setToast(msg)
-    setTimeout(() => setToast(''), 1800)
+    toastTimer.current = setTimeout(() => setToast(''), 1800)
   }, [])
 
   const slug = path.match(/^\/projects\/([\w-]+)\/?$/)?.[1]
@@ -90,11 +95,11 @@ export default function App() {
 
       <footer className="border-t border-line">
         <div className="mx-auto max-w-5xl px-4 py-6 text-xs text-faint sm:px-6">
-          <span className="text-accent">$</span> exit · built with React, Vite and Tailwind · © {new Date().getFullYear()} {profile.name}
+          <span className="text-accent">$</span> exit · built with React, Vite and Tailwind · © {YEAR} {profile.name}
         </div>
       </footer>
 
-      <CommandPalette open={palette} onClose={() => setPalette(false)} notify={notify} />
+      {palette && <CommandPalette onClose={() => setPalette(false)} notify={notify} />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[70] flex justify-center">
         {toast && <span className="rounded border border-accent bg-surface px-3 py-1.5 text-sm text-accent">{toast}</span>}
       </div>

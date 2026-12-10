@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { profile } from '../data/profile'
 import { projects } from '../data/projects'
-import { navigate } from '../router'
+import { navigate } from '../navigation'
 
 type Cmd = { id: string; label: string; hint: string; run: () => void }
 
@@ -56,11 +56,13 @@ function buildCommands(notify: (msg: string) => void): Cmd[] {
   return cmds
 }
 
-export function CommandPalette({ open, onClose, notify }: { open: boolean; onClose: () => void; notify: (m: string) => void }) {
+/** Mounted only while open (see App), so every open starts with an empty query. */
+export function CommandPalette({ onClose, notify }: { onClose: () => void; notify: (m: string) => void }) {
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const restore = useRef<HTMLElement | null>(null)
+  const ran = useRef(false)
   const commands = useMemo(() => buildCommands(notify), [notify])
 
   const results = useMemo(() => {
@@ -68,23 +70,20 @@ export function CommandPalette({ open, onClose, notify }: { open: boolean; onClo
     return commands.filter((c) => terms.every((t) => `${c.label} ${c.hint}`.toLowerCase().includes(t)))
   }, [q, commands])
 
-  useEffect(() => {
-    if (open) {
-      restore.current = document.activeElement as HTMLElement
-      setQ('')
-      setSel(0)
-      input.current?.focus()
-    } else {
-      restore.current?.focus?.()
+  // Remember what had focus, then focus the input before the first paint so no
+  // keystroke is lost. On close, hand focus back only if the visitor cancelled
+  // (Escape, backdrop, ⌘K): after a command, focus belongs where it took them.
+  useLayoutEffect(() => {
+    restore.current = document.activeElement as HTMLElement | null
+    input.current?.focus()
+    return () => {
+      if (!ran.current) restore.current?.focus?.()
     }
-  }, [open])
-
-  useEffect(() => setSel(0), [q])
-
-  if (!open) return null
+  }, [])
 
   const run = (c: Cmd | undefined) => {
     if (!c) return
+    ran.current = true
     onClose()
     c.run()
   }
@@ -113,9 +112,11 @@ export function CommandPalette({ open, onClose, notify }: { open: boolean; onClo
           <span className="text-accent">❯</span>
           <input
             ref={input}
-            autoFocus
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setSel(0)
+            }}
             placeholder="type a command… (try: open, demo, resume)"
             role="combobox"
             aria-expanded="true"

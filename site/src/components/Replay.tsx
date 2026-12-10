@@ -1,45 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { reduceMotion, useAutoplay } from '../autoplay'
 import type { Replay as ReplayData } from '../data/projects'
 
 const STEP_MS = 6500
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Step-through of a conversation with Claude next to what it changed:
  * chat on one side, the real screenshot or terminal output on the other.
  * Autoplays while on screen until the visitor takes the controls. */
 export function Replay({ data }: { data: ReplayData }) {
-  const [i, setI] = useState(0)
-  const [auto, setAuto] = useState(() => !reduceMotion())
-  const [visible, setVisible] = useState(false)
-  const root = useRef<HTMLElement>(null)
-  const chat = useRef<HTMLOListElement>(null)
   const n = data.steps.length
+  const { i, auto, setAuto, go, root } = useAutoplay<HTMLElement>(n, STEP_MS)
+  const chat = useRef<HTMLOListElement>(null)
   const step = data.steps[i]
-
-  useEffect(() => {
-    const el = root.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.4 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!auto || !visible) return
-    const id = setTimeout(() => setI((x) => (x + 1) % n), STEP_MS)
-    return () => clearTimeout(id)
-  }, [auto, visible, i, n])
 
   // Keep the newest message in view inside the chat pane (not the page).
   useEffect(() => {
     const el = chat.current
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduceMotion() ? 'auto' : 'smooth' })
   }, [i])
-
-  const go = (to: number) => {
-    setAuto(false)
-    setI((to + n) % n)
-  }
 
   return (
     <section ref={root} aria-label={data.title} className="overflow-hidden rounded-lg border border-line bg-surface">

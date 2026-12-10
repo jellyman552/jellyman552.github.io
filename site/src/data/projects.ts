@@ -23,6 +23,7 @@ export type Project = {
   challenges: Challenge[]
   next?: string[]
   tests?: number
+  runsDaily?: boolean // in daily use on my own server (counted in the home stats)
   shots: Shot[]
   replay?: Replay
   walkthrough?: Walkthrough

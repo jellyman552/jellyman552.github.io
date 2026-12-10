@@ -4,6 +4,7 @@
   "title": "Daily Tasks",
   "tagline": "An iPhone home-screen app that pushes me to start tasks on time, and checks that I finished them.",
   "year": "2026",
+  "runsDaily": true,
   "stack": [
     "Node.js",
     "JavaScript",

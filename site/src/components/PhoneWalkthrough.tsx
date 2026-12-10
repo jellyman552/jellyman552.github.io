@@ -1,37 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useAutoplay } from '../autoplay'
 import type { Walkthrough } from '../data/projects'
 
 const STEP_MS = 5500
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A phone-sized walkthrough: the screen on one side, the steps on the other.
  * Steps about notifications show the app's real push text in a card that
  * slides in over the screen. Autoplays while visible until the visitor clicks. */
 export function PhoneWalkthrough({ data }: { data: Walkthrough }) {
-  const [i, setI] = useState(0)
-  const [auto, setAuto] = useState(() => !reduceMotion())
-  const [visible, setVisible] = useState(false)
-  const root = useRef<HTMLElement>(null)
   const n = data.steps.length
-
-  useEffect(() => {
-    const el = root.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.4 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!auto || !visible) return
-    const id = setTimeout(() => setI((x) => (x + 1) % n), STEP_MS)
-    return () => clearTimeout(id)
-  }, [auto, visible, i, n])
-
-  const go = (to: number) => {
-    setAuto(false)
-    setI((to + n) % n)
-  }
+  const { i, auto, setAuto, go, root } = useAutoplay<HTMLElement>(n, STEP_MS)
 
   return (
     <section ref={root} aria-label={data.title} className="overflow-hidden rounded-lg border border-line bg-surface">

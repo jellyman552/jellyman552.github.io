@@ -7,7 +7,7 @@ import { projects } from '../data/projects'
 const stats = [
   [String(projects.length), 'projects'],
   [String(projects.reduce((n, p) => n + (p.tests ?? 0), 0)), 'automated tests'],
-  ['3', 'running daily on my server'],
+  [String(projects.filter((p) => p.runsDaily).length), 'running daily on my server'],
 ]
 
 export function Home({ onPalette }: { onPalette: () => void }) {
