@@ -21,18 +21,18 @@
   "source": "https://github.com/jellyman552/gregllm",
   "tests": 9,
   "role": "Solo: calculator, data pipeline, Claude Code skill",
-  "problem": "In GregTech: New Horizons a single machine can hide hundreds of crafting steps across many tiers of recipes. Players plan builds in spreadsheets. I wanted to just ask \"what will this cost?\" and get the full raw-material bill, power use and leftovers.",
+  "problem": "In GregTech: New Horizons a single machine can hide hundreds of crafting steps across many tiers of recipes. Players plan builds in spreadsheets. With gregllm you ask Claude \"what will this cost?\" and get the full raw-material bill, power use and leftovers.",
   "challenges": [
     {
       "title": "A recipe graph with real choices",
       "body": "Most items have several recipes and ore-dictionary slots that accept many items. With --auto the calculator picks the cheapest chain under your voltage tier, then Claude confirms those picks with you, and plan files pin them so the answer can be reproduced."
     },
     {
-      "title": "Data the repo isn't allowed to ship",
+      "title": "Recipe data the repo can't include",
       "body": "The recipe export has no license and contains game content, so the repo doesn't include it. A setup script downloads a pinned copy and verifies its hash on first run."
     },
     {
-      "title": "Keeping the LLM honest",
+      "title": "Keeping Claude out of the arithmetic",
       "body": "Claude never does the arithmetic. The skill tells it to run the scripts, ask for your tier, and surface each assumption before giving a final answer."
     }
   ],

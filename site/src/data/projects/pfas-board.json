@@ -21,18 +21,18 @@
   "embed": "/play/pfas-board/index.html",
   "source": "https://github.com/jellyman552/jellyman552.github.io/tree/main/site/public/play/pfas-board",
   "role": "Solo concept and prototype: workflow mapping, board design and the working demo",
-  "problem": "In an extraction lab, status lives in LIMS entries, a whiteboard and people's heads. A supervisor finds out a batch is running long only after it's already late, and finished extracts can sit in the fridge until someone happens to check. I wanted a board that turns the step entries analysts already log into something you can read from across the room: who's on which step of the 1633 workflow, how long they've been on it, whether they're keeping pace, and what's ready for the instruments team.",
+  "problem": "In an extraction lab, status lives in LIMS entries, a whiteboard and people's heads. A supervisor finds out a batch is running long only after it's already late, and finished extracts can sit in the fridge until someone happens to check. The board turns the step entries analysts already log into something you can read from across the room: who's on which step of the 1633 workflow, how long they've been on it, whether they're keeping pace, and what's ready for the instruments team.",
   "challenges": [
     {
       "title": "Readable from 15 feet away",
       "body": "Every status uses a colour, a shape and a word (● on pace, ▲ at risk, ■ behind), so it works at a distance and for colour-blind viewers. Timers use tabular numbers so the digits don't jitter as they tick, and IDs are set in a monospace font so batch and sample numbers are easy to tell apart."
     },
     {
-      "title": "Pace, not just position",
+      "title": "Working out batch pace",
       "body": "Each step has a target time. The board adds up how far each finished step ran over or under, plus how far the current step is past its target, to say whether the whole batch is ahead of or behind plan and when it should reach the fridge."
     },
     {
-      "title": "Overview first, detail on rotation",
+      "title": "Splitting the overview from the detail boards",
       "body": "The overview stays high-level: three analyst cards and the fridge queue. The detail boards add the per-step table, every sample ID with its QC (LCS, LLCS and method blank), flagged samples and the latest eBR entries, and rotate in so nobody has to touch the screen."
     },
     {

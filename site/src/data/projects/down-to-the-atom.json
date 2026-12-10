@@ -20,7 +20,7 @@
   "embed": "/play/down-to-the-atom/index.html",
   "source": "https://github.com/jellyman552/down-to-the-atom",
   "role": "Solo: lesson design, science content, canvas drawings and interactions",
-  "problem": "Students can't see a cell, a virus or an atom, so how small they are and how they're built stays abstract. I wanted a lesson they could play with: start at a person, keep zooming, and have each stop explain what you're looking at and how big it really is, all the way down to the atom.",
+  "problem": "Students can't see a cell, a virus or an atom, so how small they are and how they're built stays abstract. This lesson makes scale something they play with. They start at a person and keep zooming, and each stop explains what they're looking at and how big it really is, all the way down to the atom.",
   "challenges": [
     {
       "title": "Ten orders of magnitude on one screen",

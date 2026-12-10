@@ -16,7 +16,7 @@
   ],
   "highlights": [
     "Remote MCP server (streamable HTTP) so Claude can create projects, tick milestones and log progress from any chat, on phone or desktop",
-    "Every change goes through one service layer and lands in an audit log with its source: web, CLI or MCP",
+    "Full audit log: every change records its old and new value and where it came from (web, CLI or MCP)",
     "Stale-project detection, plus weekly, monthly and yearly reviews with an activity heatmap",
     "Syncs commits from linked GitHub repos every 3 hours on a systemd timer",
     "Runs in Docker on Oracle Cloud behind Caddy, with nightly SQLite backups"
@@ -25,10 +25,10 @@
   "source": "https://github.com/jellyman552/idea-tracker",
   "tests": 100,
   "role": "Solo: data model, backend, MCP server, UI, deployment",
-  "problem": "My project ideas lived across dozens of Claude chats and notes apps, and nothing told me which ones I'd quietly abandoned. I wanted one place to track them, one that Claude could update directly while we worked, so the tracker stayed current without me copying anything over by hand.",
+  "problem": "My project ideas lived across dozens of Claude chats and notes apps, and nothing told me which ones I'd quietly abandoned. Most of that planning already happened in conversation with Claude, so the tracker had to be something Claude could update directly. That way it stays current and I never copy anything over by hand.",
   "challenges": [
     {
-      "title": "Three ways in, one source of truth",
+      "title": "One write path for web, CLI and MCP",
       "body": "The web UI, a CLI and the MCP server all change the same data. Every write goes through one service layer (services.py) that validates input and writes an audit row with the old value, new value and source, so nothing can skip the history."
     },
     {
@@ -40,7 +40,7 @@
       "body": "Schema changes are versioned migrations that run when the container starts. The deploy script snapshots the live SQLite database first, and a test fails if the migrations ever drift from the models."
     },
     {
-      "title": "Activity without an activity table",
+      "title": "Reviews computed from the audit log",
       "body": "Stale detection, reviews and the yearly heatmap are all computed from the audit log plus synced GitHub commits, so there is no second copy of history to keep in sync."
     }
   ],
@@ -105,7 +105,7 @@
         "claude": "Everything I did is in the audit log, tagged with source mcp and the old → new value of each field.",
         "tools": [],
         "shot": "/shots/idea-tracker/replay-5.jpg",
-        "caption": "Every write goes through one service layer, so nothing skips the audit log."
+        "caption": "Each change Claude made, tagged mcp, with the old and new value."
       }
     ]
   }
