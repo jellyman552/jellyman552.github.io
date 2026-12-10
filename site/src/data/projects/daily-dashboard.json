@@ -4,6 +4,7 @@
   "title": "Daily Dashboard",
   "tagline": "A morning dashboard: spending by category, recurring subscriptions, weather and today's calendar.",
   "year": "2026",
+  "runsDaily": true,
   "stack": [
     "Python",
     "FastAPI",

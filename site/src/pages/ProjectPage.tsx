@@ -82,22 +82,26 @@ export function ProjectPage({ p }: { p: Project }) {
             <h2 id="try-h" className="text-sm font-bold text-text">
               <span className="text-faint">▸ </span>Try it right here
             </h2>
-            {p.demo && (
-              <a href={p.demo} target="_blank" rel="noopener noreferrer" className="text-xs text-muted hover:text-accent">
-                open full screen ↗
-              </a>
-            )}
+            <a href={p.demo ?? p.embed} target="_blank" rel="noopener noreferrer" className="text-xs text-muted hover:text-accent">
+              open full screen ↗
+            </a>
           </header>
           {/* On phones, dragging inside the embed would zoom instead of scrolling the
-              page, so show a still that opens it full screen instead. */}
-          {p.demo && p.shots[0] && (
-            <a href={p.demo} target="_blank" rel="noopener noreferrer" className="relative block md:hidden">
-              <img src={p.shots[0].src} alt={p.shots[0].alt} className="block w-full" />
-              <span className="absolute inset-0 flex items-center justify-center bg-bg/40">
+              page, so show a still (or just a button) that opens it full screen instead. */}
+          <a href={p.demo ?? p.embed} target="_blank" rel="noopener noreferrer" className="relative block md:hidden">
+            {p.shots[0] ? (
+              <>
+                <img src={p.shots[0].src} alt={p.shots[0].alt} className="block w-full" />
+                <span className="absolute inset-0 flex items-center justify-center bg-bg/40">
+                  <span className="rounded border border-accent bg-accent px-4 py-2 text-sm text-bg">▶ play full screen</span>
+                </span>
+              </>
+            ) : (
+              <span className="flex justify-center px-4 py-10">
                 <span className="rounded border border-accent bg-accent px-4 py-2 text-sm text-bg">▶ play full screen</span>
               </span>
-            </a>
-          )}
+            )}
+          </a>
           <iframe
             src={p.embed}
             title={`${p.title}, interactive`}

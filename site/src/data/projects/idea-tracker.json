@@ -4,6 +4,7 @@
   "title": "Idea Tracker",
   "tagline": "A project tracker that Claude can update for me, through a remote MCP server I wrote.",
   "year": "2026",
+  "runsDaily": true,
   "stack": [
     "Python",
     "Flask",

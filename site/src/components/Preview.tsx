@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
+import { reduceMotion } from '../autoplay'
 import type { Project } from '../data/projects'
 
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Card preview: screenshots (the replay's, else the gallery's) that cross-fade
  * while hovered/focused, else the replay's terminal output, else the diagram. */
