@@ -4,7 +4,7 @@ export const profile = {
   location: 'Sacramento, CA',
   role: 'Full-stack developer',
   tagline:
-    'I build E2E tools people use every day. Data model, backend, UI and deployment. Python, Flask, React and Docker, running on real servers.',
+    'I build tools people use every day, end to end: data model, backend, UI and deployment. Python, Flask, React and Docker, running on real servers.',
   email: 'jaggernelson64@gmail.com',
   linkedin: 'https://www.linkedin.com/in/jagger-nelson',
   github: 'https://github.com/jellyman552',

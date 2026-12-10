@@ -5,6 +5,7 @@
 <title>PFAS Extraction Board (demo)</title>
 <meta name="description" content="A live, glanceable production board for an EPA Method 1633 PFAS extraction lab: where every analyst's batch stands, pacing against target times, and what's waiting in the fridge for the instruments team. Demo with made-up data.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111518'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%235FD3A6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
@@ -46,7 +47,7 @@ table.t th:last-child, table.t td:last-child { padding-right: 20px; }
 .seg span { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .bar { height: 4px; border-radius: 2px; background: #262E33; overflow: hidden; }
 .bar > div { height: 100%; background: var(--accent); }
-.demo-tag { position: absolute; top: 6px; right: 36px; padding: 4px 12px; border-radius: 999px; background: #2A2440; color: #D9D0FF; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+.demo-tag { flex: none; margin-right: 16px; padding: 3px 10px; border-radius: 999px; background: #2A2440; color: #D9D0FF; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
 </style>
 </head>
 <body>
@@ -112,8 +113,21 @@ const BOARDS = [
 const PINNED = BOARDS.find((b) => b.id === Q.get('board'));
 
 /* ---------------------------------- one clock for everything ---------------------------------- */
-const T0 = Date.now();
-const vnow = () => T0 + (Date.now() - T0) * SPEED;          // "lab time" (sped up in demo mode)
+// The demo runs on "lab time": a fixed late-morning shift, whatever the viewer's own clock says,
+// so the board never shows a lab working at midnight. ?at=HH:MM picks another start; ?at=now uses
+// the real clock (what a live deployment would do).
+const START = Date.now();
+const T0 = (() => {
+  const at = Q.get('at') || '11:00';
+  if (at === 'now') return START;
+  const [h, m] = at.split(':').map(Number);
+  const d = new Date(); d.setHours(h >= 0 && h < 24 ? h : 11, m >= 0 && m < 60 ? m : 0, 0, 0);
+  return d.getTime();
+})();
+// ?demo=1 loops one lab hour (3 real minutes at 20x), so the story replays instead of every batch
+// ending up in the fridge and the board going still.
+const DEMO_LOOP_MS = 60 * 60 * 1000;
+const vnow = () => { const lab = (Date.now() - START) * SPEED; return T0 + (DEMO ? lab % DEMO_LOOP_MS : lab); };
 const gone = () => Math.floor((vnow() - T0) / 1000);        // lab seconds since page load
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -254,7 +268,7 @@ function analystBoard(now, s) {
     const v = isDone ? s.minutes[i] - min : isCur ? s.curOver : null;
     const dot = isDone ? 'background:#3A454C;color:#DADDE1' : isCur ? `background:${s.pct >= 1 ? '#FF6B5E' : '#5FD3A6'};color:#111518` : 'box-shadow:inset 0 0 0 2px #2F383E;color:#858B92';
     const txt = !isDone && !isCur ? 'var(--dim)' : 'var(--ink)';
-    const vc = v === null || (isCur && v === 0) ? '#6B7178' : v > 0 ? 'var(--late2)' : 'var(--ok)';
+    const vc = v === null || (isCur && v === 0) ? 'var(--mute)' : v > 0 ? 'var(--late2)' : 'var(--ok)';
     return `<tr style="background:${isCur ? '#1F272C' : 'transparent'}">
       <td><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;font-size:14px;font-weight:700;${dot}">${i + 1}</span></td>
       <th scope="row" class="l" style="font-weight:${isCur ? 700 : 500};color:${txt}">${name}</th>
@@ -360,6 +374,7 @@ function fridgeBoard(now, people, fridge) {
 const stage = document.getElementById('stage');
 const total = BOARDS.reduce((n, b) => n + b.secs, 0);
 const startReal = Date.now();
+const HAS_STRIP = !PINNED || DEMO;   // the bottom strip: rotation progress, and the demo label
 
 function render() {
   const now = vnow();
@@ -376,18 +391,17 @@ function render() {
   let html = b.id === 'overview' ? overview(now, people, fridge)
     : b.id === 'fridge' ? fridgeBoard(now, people, fridge)
     : analystBoard(now, people.find((p) => p.key === b.id));
-  if (!PINNED) {
-    html += `<div class="strip">${BOARDS.map((x, i) => `<div class="seg" style="flex:${x.secs}">
+  if (HAS_STRIP) {
+    html += `<div class="strip">${DEMO ? `<span class="demo-tag">DEMO · CLOCK ${SPEED}×</span>` : ''}${PINNED ? '' : BOARDS.map((x, i) => `<div class="seg" style="flex:${x.secs}">
       <span style="color:${i === idx ? 'var(--ink)' : 'var(--dim)'}">${x.label}</span>
       <div class="bar"><div style="width:${i < idx ? 100 : i === idx ? Math.min(100, (into / x.secs) * 100).toFixed(1) : 0}%"></div></div></div>`).join('')}
-      <span class="num" style="margin-left:16px;font-size:13px;color:var(--mute);white-space:nowrap">Next: ${BOARDS[(idx + 1) % BOARDS.length].label} in ${Math.max(1, Math.ceil(b.secs - into))}s</span></div>`;
+      ${PINNED ? '' : `<span class="num" style="margin-left:16px;font-size:13px;color:var(--mute);white-space:nowrap">Next: ${BOARDS[(idx + 1) % BOARDS.length].label} in ${Math.max(1, Math.ceil(b.secs - into))}s</span>`}</div>`;
   }
-  if (DEMO) html += `<div class="demo-tag">DEMO · CLOCK RUNNING ${SPEED}×</div>`;
   stage.innerHTML = html;
 }
 
 function fit() {
-  const h = PINNED ? 900 : 940;
+  const h = HAS_STRIP ? 940 : 900;
   stage.style.height = h + 'px';
   const k = Math.min(innerWidth / 1600, innerHeight / h);
   stage.style.transform = `translate(-50%, -50%) scale(${k})`;
