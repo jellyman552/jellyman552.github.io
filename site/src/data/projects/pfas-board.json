@@ -1,0 +1,66 @@
+{
+  "slug": "pfas-board",
+  "order": 6,
+  "title": "PFAS Extraction Board",
+  "tagline": "A wall-TV production board for an EPA 1633 PFAS extraction lab: where every analyst's batch stands, whether it's on pace, and what's waiting in the fridge for the instruments team.",
+  "year": "2026",
+  "stack": [
+    "JavaScript",
+    "HTML & CSS",
+    "Kiosk display",
+    "Lab workflow design"
+  ],
+  "highlights": [
+    "One glance shows each analyst's current step, a live timer against that step's target, and whether the batch is on pace, at risk or behind",
+    "Pace and the estimated time to the fridge are worked out from the time-stamped step entries analysts already make in LIMS / eBR",
+    "Finished batches move to a fridge queue with a live wait time that turns amber after 2 hours, so extracts don't sit waiting for pickup",
+    "Rotates by itself: overview for 30 s, then a detail board per analyst and a fridge & instruments board. Nobody has to touch it"
+  ],
+  "demo": "https://jellyman552.github.io/play/pfas-board/",
+  "demoNote": "Runs on made-up data. Add ?demo=1 to speed the clock up 20× and watch a batch reach the fridge, or ?board=marcus to pin one board.",
+  "embed": "/play/pfas-board/index.html",
+  "source": "https://github.com/jellyman552/jellyman552.github.io/tree/main/site/public/play/pfas-board",
+  "role": "Solo concept and prototype: workflow mapping, board design and the working demo",
+  "problem": "In an extraction lab, status lives in LIMS entries, a whiteboard and people's heads. A supervisor finds out a batch is running long only after it's already late, and finished extracts can sit in the fridge until someone happens to check. I wanted a board that turns the step entries analysts already log into something you can read from across the room: who's on which step of the 1633 workflow, how long they've been on it, whether they're keeping pace, and what's ready for the instruments team.",
+  "challenges": [
+    {
+      "title": "Readable from 15 feet away",
+      "body": "Every status uses a colour, a shape and a word (● on pace, ▲ at risk, ■ behind), so it works at a distance and for colour-blind viewers. Timers use tabular numbers so the digits don't jitter as they tick, and IDs are set in a monospace font so batch and sample numbers are easy to tell apart."
+    },
+    {
+      "title": "Pace, not just position",
+      "body": "Each step has a target time. The board adds up how far each finished step ran over or under, plus how far the current step is past its target, to say whether the whole batch is ahead of or behind plan and when it should reach the fridge."
+    },
+    {
+      "title": "Overview first, detail on rotation",
+      "body": "The overview stays high-level: three analyst cards and the fridge queue. The detail boards add the per-step table, every sample ID with its QC (LCS, LLCS and method blank), flagged samples and the latest eBR entries, and rotate in so nobody has to touch the screen."
+    },
+    {
+      "title": "Built to plug into real data later",
+      "body": "All the data sits in one block shaped like a LIMS export, and every time is worked out from one clock. Swapping in a small read-only API over LIMS, plus a Teams message when a batch is logged into the fridge, would make it live."
+    }
+  ],
+  "next": [
+    "A read-only connection to LIMS / eBR in place of the demo data",
+    "A Teams notification to the instruments team when a batch lands in the fridge",
+    "A per-analyst trend view showing whether step times are getting faster or slower"
+  ],
+  "shots": [
+    {
+      "src": "/shots/pfas-board/overview.jpg",
+      "alt": "Overview: three analysts, their current step, live timer and pace, with the fridge queue below"
+    },
+    {
+      "src": "/shots/pfas-board/analyst.jpg",
+      "alt": "Analyst detail: step-by-step actual vs target times, batch pace, samples with QC, and recent eBR entries"
+    },
+    {
+      "src": "/shots/pfas-board/fridge.jpg",
+      "alt": "Fridge & instruments: batches waiting for pickup, and LC-MS/MS status"
+    },
+    {
+      "src": "/shots/pfas-board/rotation.jpg",
+      "alt": "The TV rotation, with a progress strip showing which board comes next"
+    }
+  ]
+}
